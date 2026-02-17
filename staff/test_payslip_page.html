@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Payslip AJAX</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            border-bottom: 3px solid #4680ff;
+            padding-bottom: 10px;
+        }
+        button {
+            background: #4680ff;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+        }
+        button:hover {
+            background: #3567d6;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            white-space: pre-wrap;
+            font-family: monospace;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+        .success {
+            background: #d4edda;
+            border-color: #c3e6cb;
+            color: #155724;
+        }
+        .error {
+            background: #f8d7da;
+            border-color: #f5c6cb;
+            color: #721c24;
+        }
+        .info {
+            background: #d1ecf1;
+            border-color: #bee5eb;
+            color: #0c5460;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 Payslip AJAX Test Page</h1>
+        
+        <p>This page tests the AJAX endpoint that loads payslip data.</p>
+        
+        <div>
+            <button onclick="testPayslipAjax()">Test Payslip AJAX (load_payslips)</button>
+            <button onclick="testDebugAjax()">Test Debug AJAX (with details)</button>
+            <button onclick="clearResult()">Clear Result</button>
+        </div>
+        
+        <div id="result"></div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        function testPayslipAjax() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = 'info';
+            resultDiv.textContent = 'Loading...';
+
+            $.ajax({
+                url: 'payroll_view_ajax.php',
+                type: 'POST',
+                data: { action: 'load_payslips' },
+                dataType: 'json',
+                success: function(response) {
+                    resultDiv.className = 'success';
+                    resultDiv.textContent = 'SUCCESS!\n\n' + JSON.stringify(response, null, 2);
+                    
+                    // Additional info
+                    if (response.data) {
+                        const count = response.data.length;
+                        resultDiv.textContent += '\n\n=== SUMMARY ===\n';
+                        resultDiv.textContent += 'Total records: ' + count + '\n';
+                        
+                        if (count > 0) {
+                            resultDiv.textContent += '\nRecords:\n';
+                            response.data.forEach((item, index) => {
+                                resultDiv.textContent += `${index + 1}. ID: ${item.id}, Month: ${item.payroll_month}, Year: ${item.payroll_year}, Status: ${item.status}\n`;
+                            });
+                        } else {
+                            resultDiv.textContent += '\n⚠️ No approved payslips found!\n';
+                            resultDiv.textContent += 'This means either:\n';
+                            resultDiv.textContent += '- No payroll records exist for your account\n';
+                            resultDiv.textContent += '- Payroll records exist but are not approved yet\n';
+                        }
+                    }
+                },
+                error: function(xhr, status, error) {
+                    resultDiv.className = 'error';
+                    resultDiv.textContent = 'ERROR!\n\n';
+                    resultDiv.textContent += 'Status: ' + status + '\n';
+                    resultDiv.textContent += 'Error: ' + error + '\n';
+                    resultDiv.textContent += 'Response: ' + xhr.responseText;
+                }
+            });
+        }
+
+        function testDebugAjax() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = 'info';
+            resultDiv.textContent = 'Loading debug info...';
+
+            $.ajax({
+                url: 'test_payslip_ajax.php',
+                type: 'GET',
+                dataType: 'json',
+                success: function(response) {
+                    resultDiv.className = 'success';
+                    resultDiv.textContent = 'DEBUG INFO:\n\n' + JSON.stringify(response, null, 2);
+                    
+                    // Additional summary
+                    resultDiv.textContent += '\n\n=== SUMMARY ===\n';
+                    resultDiv.textContent += 'User ID: ' + response.user_id + '\n';
+                    resultDiv.textContent += 'User Role: ' + response.user_role + '\n';
+                    resultDiv.textContent += 'Total Payroll Records: ' + response.total_count + '\n';
+                    resultDiv.textContent += 'Approved Payslips: ' + response.approved_count + '\n';
+                    resultDiv.textContent += 'Message: ' + response.message + '\n';
+                    
+                    if (response.all_payslips && response.all_payslips.length > 0) {
+                        resultDiv.textContent += '\n=== ALL PAYROLL RECORDS ===\n';
+                        response.all_payslips.forEach((item, index) => {
+                            resultDiv.textContent += `${index + 1}. ID: ${item.id}, Month: ${item.payroll_month}/${item.payroll_year}, Status: ${item.status}, Net: RM ${item.net_salary}\n`;
+                        });
+                    }
+                },
+                error: function(xhr, status, error) {
+                    resultDiv.className = 'error';
+                    resultDiv.textContent = 'ERROR!\n\n';
+                    resultDiv.textContent += 'Status: ' + status + '\n';
+                    resultDiv.textContent += 'Error: ' + error + '\n';
+                    resultDiv.textContent += 'Response: ' + xhr.responseText;
+                }
+            });
+        }
+
+        function clearResult() {
+            document.getElementById('result').textContent = '';
+            document.getElementById('result').className = '';
+        }
+
+        // Auto-run test on page load
+        window.onload = function() {
+            setTimeout(testDebugAjax, 500);
+        };
+    </script>
+</body>
+</html>
+
